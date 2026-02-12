@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>App Verify Store</title>
+    <style>
+        :root {
+            --primary-color: #E2136E;
+            --secondary-color: #F7941D;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-light: #777777;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+            --radius: 16px;
+            --nav-height: 70px;
+            --nav-icon-color: #888;
+            --nav-active-color: #2c3e50;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-color); color: var(--text-color); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* Header */
+        header { 
+            background: linear-gradient(135deg, #2c3e50, #4ca1af); 
+            color: white; 
+            padding: 15px 20px; 
+            text-align: center; 
+            font-weight: 600; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+            z-index: 100;
+            position: relative;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Main Content */
+        main { 
+            flex: 1; 
+            position: relative; 
+            overflow: hidden; 
+            width: 100%; 
+            max-width: 480px; 
+            margin: 0 auto; 
+            background: var(--bg-color);
+            padding-bottom: var(--nav-height); 
+        }
+        
+        /* Pages */
+        .page { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            padding: 20px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            transition: 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            background: var(--bg-color); 
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+        .page.active { 
+            opacity: 1; 
+            pointer-events: auto; 
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* SVG Icons Style */
+        .icon-svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vertical-align: middle;
+        }
+        .menu-icon-svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--text-color);
+            margin-right: 10px;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: var(--nav-height);
+            background: white;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 999;
+            transition: transform 0.3s ease;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--nav-icon-color);
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: 0.3s;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+            background: none;
+            border: none;
+            outline: none;
+        }
+
+        .nav-item.active {
+            color: var(--nav-active-color);
+            font-weight: 600;
+        }
+        
+        .nav-item.active .icon-svg {
+            stroke: var(--nav-active-color);
+            transform: translateY(-2px);
+        }
+
+        /* App Grid */
+        .app-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding-top: 10px; }
+        .app-card { background: white; border-radius: var(--radius); padding: 15px; text-align: center; box-shadow: var(--shadow); cursor: pointer; transition: transform 0.2s; }
+        .app-card:active { transform: scale(0.98); }
+        .app-card img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; margin-bottom: 10px; }
+        .app-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+        .app-price { color: var(--success-color); font-weight: bold; font-size: 0.9rem; }
+
+        /* Profile Page Styles */
+        .profile-header {
+            text-align: center;
+            padding: 30px 20px;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            background: #e1e4e8;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #666;
+            overflow: hidden;
+        }
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .profile-menu { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+        .menu-item { padding: 15px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item:active { background: #f9f9f9; }
+        .menu-label { display: flex; align-items: center; font-weight: 500; }
+        .menu-arrow { color: #ccc; }
+
+        /* Payment Page (Overlay) */
+        #page-payment, #page-download {
+            z-index: 500; 
+            background: rgba(244, 246, 249, 0.98);
+            padding-bottom: 40px;
+        }
+        
+        /* Payment Options */
+        .payment-options { display: flex; gap: 15px; margin-bottom: 20px; width: 100%; }
+        .pay-btn { flex: 1; padding: 15px; border: 2px solid #ddd; border-radius: 12px; background: white; cursor: pointer; text-align: center; transition: 0.3s; }
+        .pay-btn.selected { border-color: currentColor; background-color: rgba(0,0,0,0.03); transform: translateY(-2px); }
+        .pay-btn.bkash { color: var(--primary-color); }
+        .pay-btn.nagad { color: var(--secondary-color); }
+        
+        .info-box { background: white; padding: 15px; border-radius: var(--radius); margin-bottom: 20px; box-shadow: var(--shadow); }
+        .number-container { display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
+        .info-number { font-size: 1.2rem; font-weight: 700; letter-spacing: 1px; }
+        .copy-btn { background: #333; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
+        
+        .custom-input { width: 100%; padding: 15px; border: 1px solid #ddd; border-radius: 10px; font-size: 1rem; outline: none; margin-top: 10px; text-transform: uppercase; }
+        .action-btn { width: 100%; padding: 15px; background: linear-gradient(90deg, #2c3e50, #4ca1af); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        
+        /* Download Card */
+        .download-card { background: white; padding: 30px; border-radius: var(--radius); text-align: center; margin-top: 40px; box-shadow: var(--shadow); }
+        .download-link { display: inline-block; margin-top: 20px; padding: 12px 30px; background: #0088cc; color: white; text-decoration: none; border-radius: 50px; font-weight: bold; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 20000; white-space: nowrap; }
+        .toast.show { opacity: 1; }
+        
+        /* Spinner */
+        .spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite; display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Back Button */
+        .back-btn { position: absolute; left: 15px; background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 12px; border-radius: 6px; cursor: pointer; z-index: 110; display: none; font-size: 1rem; }
+        .back-btn.visible { display: block; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <button class="back-btn" id="back-btn" onclick="goBack()">
+            <svg class="icon-svg" style="width: 20px; height: 20px;" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 id="header-title">App Store</h1>
+    </header>
+
+    <!-- Main Pages -->
+    <main>
+        
+        <!-- Page 1: Home (App List) -->
+        <section id="page-home" class="page active">
+            <div class="app-grid" id="app-grid">
+                <!-- Apps will be loaded here dynamically -->
+                <div style="grid-column: span 2; text-align: center; margin-top: 50px; color: #777;">
+                    অ্যাপ লোড হচ্ছে...
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 2: Profile -->
+        <section id="page-profile" class="page">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img src="https://ui-avatars.com/api/?name=User&background=random" alt="Profile">
+                </div>
+                <h3>Guest User</h3>
+                <p style="color: #777; font-size: 0.9rem;">ID: 839201</p>
+            </div>
+
+            <div class="profile-menu">
+                <div class="menu-item">
+                    <div class="menu-label">
+                        <svg class="menu-icon-svg" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        হোম পেজ
+                    </div>
+                    <span class="menu-arrow">›</span>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-label">
+                        <svg class="menu-icon-svg" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                        আমার কেনাকাটা
+                    </div>
+                    <span class="menu-arrow">›</span>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-label">
+                        <svg class="menu-icon-svg" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        নোটিফিকেশন
+                    </div>
+                    <span class="menu-arrow">›</span>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-label">
+                        <svg class="menu-icon-svg" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        সেটিংস
+                    </div>
+                    <span class="menu-arrow">›</span>
+                </div>
+                <div class="menu-item" style="color: red;" onclick="location.reload()">
+                    <div class="menu-label">
+                        <svg class="menu-icon-svg" style="stroke: red;" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        লগ আউট
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 3: Payment (Overlay) -->
+        <section id="page-payment" class="page hidden">
+            <div class="info-box" style="text-align: center; margin-bottom: 20px;">
+                <h3 id="pay-app-name" style="margin-bottom: 10px;">App Name</h3>
+                <p style="color: var(--success-color); font-weight: bold; font-size: 1.2rem;">দাম: <span id="pay-app-price">0</span> টাকা</p>
+            </div>
+
+            <div class="payment-options">
+                <div class="pay-btn bkash" id="btn-bkash" onclick="selectPayment('bkash')">
+                    <div style="font-weight: bold; font-size: 1.2rem;">bKash</div>
+                </div>
+                <div class="pay-btn nagad" id="btn-nagad" onclick="selectPayment('nagad')">
+                    <div style="font-weight: bold; font-size: 1.2rem;">Nagad</div>
+                </div>
+            </div>
+
+            <div id="payment-details" class="info-box" style="display: none;">
+                <div style="font-size: 0.9rem; color: #777; margin-bottom: 5px;">পেমেন্ট পাঠাবেন এই নাম্বারে:</div>
+                <div class="number-container">
+                    <div class="info-number" id="display-number">...</div>
+                    <button class="copy-btn" onclick="copyNumber()">Copy</button>
+                </div>
+            </div>
+
+            <div>
+                <label style="font-size: 0.9rem; color: #777;">ট্রানজেকশন আইডি (TrxID)</label>
+                <input type="text" id="trx-input" class="custom-input" placeholder="Ex: 8J7S6D..." oninput="validateForm()">
+            </div>
+
+            <button id="verify-btn" class="action-btn" onclick="verifyTransaction()" disabled>
+                <span>Verified করুন</span>
+                <div class="spinner"></div>
+            </button>
+        </section>
+
+        <!-- Page 4: Download (Overlay) -->
+        <section id="page-download" class="page hidden">
+            <div class="download-card">
+                <div style="width: 60px; height: 60px; background: #e6f7ff; color: #1890ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 1.5rem;">
+                    <svg class="icon-svg" style="width: 30px; height: 30px; stroke: #28a745;" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <h2 style="color: #28a745; margin-bottom: 10px;">সফল হয়েছে!</h2>
+                <p style="color: #666;">আপনার পেমেন্ট ভেরিফাইড হয়েছে। নিচের বাটনে ক্লিক করে ডাউনলোড করুন।</p>
+                <a id="download-link-btn" href="#" target="_blank" class="download-link">ডাউনলোড করুন</a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('home', this)">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>Home</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('profile', this)">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <span>Profile</span>
+        </button>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">মেসেজ</div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyDAHnctaQlh19CPPUKjOf47nHQNE4ZN8XM",
+          authDomain: "wifi-password-e64c8.firebaseapp.com",
+          databaseURL: "https://wifi-password-e64c8-default-rtdb.firebaseio.com",
+          projectId: "wifi-password-e64c8",
+          storageBucket: "wifi-password-e64c8.firebasestorage.app",
+          messagingSenderId: "961075651518",
+          appId: "1:961075651518:web:c911c0d9db860aacb38fef"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Global State
+        let appsData = [];
+        let paymentSettings = { bkash: '', nagad: '' };
+        let selectedApp = null;
+        let selectedMethod = null;
+        let navHistory = ['home']; 
+
+        // --- Firebase Data Loading ---
+        function loadData() {
+            const appsRef = ref(db, 'apps');
+            onValue(appsRef, (snapshot) => {
+                const data = snapshot.val();
+                const grid = document.getElementById('app-grid');
+                grid.innerHTML = '';
+
+                if (data) {
+                    appsData = [];
+                    Object.keys(data).forEach(key => {
+                        const appData = data[key];
+                        appData.id = key; 
+                        appsData.push(appData);
+
+                        const card = document.createElement('div');
+                        card.className = 'app-card';
+                        card.innerHTML = `
+                            <img src="${appData.image || 'https://picsum.photos/200'}" alt="${appData.name}">
+                            <div class="app-title">${appData.name}</div>
+                            <div class="app-price">${appData.price} টাকা</div>
+                        `;
+                        card.onclick = () => openPaymentPage(appData);
+                        grid.appendChild(card);
+                    });
+                } else {
+                    grid.innerHTML = '<div style="grid-column: span 2; text-align: center; margin-top: 50px; color: #777;">কোনো অ্যাপ নেই</div>';
+                }
+            });
+
+            const payRef = ref(db, 'settings/payment');
+            onValue(payRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    paymentSettings.bkash = data.bkash || '';
+                    paymentSettings.nagad = data.nagad || '';
+                }
+            });
+        }
+
+        // --- Navigation Logic ---
+        window.switchTab = (tabName, element) => {
+            const isOverlayActive = document.getElementById('page-payment').classList.contains('active') || 
+                                    document.getElementById('page-download').classList.contains('active');
+            
+            if (isOverlayActive) return;
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            showPage(`page-${tabName}`, false); 
+            
+            navHistory = [tabName];
+            updateHeader(tabName);
+        };
+
+        window.openPaymentPage = (appData) => {
+            selectedApp = appData;
+            selectedMethod = null;
+            
+            document.getElementById('pay-app-name').innerText = appData.name;
+            document.getElementById('pay-app-price').innerText = appData.price;
+            
+            document.getElementById('trx-input').value = '';
+            document.getElementById('verify-btn').disabled = true;
+            document.getElementById('payment-details').style.display = 'none';
+            document.getElementById('btn-bkash').classList.remove('selected');
+            document.getElementById('btn-nagad').classList.remove('selected');
+
+            // Hide Bottom Nav on Overlay
+            document.querySelector('.bottom-nav').style.transform = 'translateY(100%)';
+
+            showPage('page-payment', true);
+            updateHeader('payment');
+        };
+
+        window.goBack = () => {
+            if (navHistory.length > 1) {
+                navHistory.pop(); 
+                const previous = navHistory[navHistory.length - 1];
+                
+                if (['home', 'profile'].includes(previous)) {
+                    document.querySelector('.bottom-nav').style.transform = 'translateY(0)';
+                    updateHeader(previous);
+                } else {
+                    updateHeader('payment');
+                }
+                
+                showPage(`page-${previous}`, false);
+            } else {
+                const isOverlay = document.getElementById('page-payment').classList.contains('active');
+                if (isOverlay) {
+                    document.querySelector('.bottom-nav').style.transform = 'translateY(0)';
+                    const activeTab = document.querySelector('.nav-item.active span').innerText.toLowerCase();
+                    // Get the correct tab name based on active element
+                    let tabId = 'home';
+                    if(document.querySelector('.nav-item.active span').innerText === 'Profile') tabId = 'profile';
+                    
+                    showPage(`page-${tabId}`, false);
+                    updateHeader(tabId);
+                }
+            }
+        };
+
+        function showPage(pageId, addToHistory = true) {
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+                p.classList.add('hidden'); 
+            });
+            
+            const target = document.getElementById(pageId);
+            target.classList.remove('hidden');
+            target.classList.add('active');
+
+            if (addToHistory) {
+                const cleanId = pageId.replace('page-', '');
+                if (navHistory[navHistory.length - 1] !== cleanId) {
+                    navHistory.push(cleanId);
+                }
+            }
+            
+            updateBackButton();
+        }
+
+        function updateHeader(state) {
+            const title = document.getElementById('header-title');
+            switch(state) {
+                case 'home': title.innerText = "App Store"; break;
+                case 'profile': title.innerText = "প্রোফাইল"; break;
+                case 'payment': title.innerText = "পেমেন্ট"; break;
+                case 'download': title.innerText = "ডাউনলৡড"; break;
+                default: title.innerText = "App Store";
+            }
+        }
+
+        function updateBackButton() {
+            const backBtn = document.getElementById('back-btn');
+            const current = navHistory[navHistory.length - 1];
+            
+            if (['home', 'profile'].includes(current)) {
+                backBtn.classList.remove('visible');
+            } else {
+                backBtn.classList.add('visible');
+            }
+        }
+
+        // --- Payment Logic ---
+        window.selectPayment = (method) => {
+            selectedMethod = method;
+            document.getElementById('btn-bkash').classList.remove('selected');
+            document.getElementById('btn-nagad').classList.remove('selected');
+            document.getElementById(`btn-${method}`).classList.add('selected');
+
+            const number = paymentSettings[method];
+            document.getElementById('display-number').innerText = number || 'সেট করা নেই';
+            document.getElementById('payment-details').style.display = 'block';
+        };
+
+        window.copyNumber = () => {
+            const number = document.getElementById('display-number').innerText;
+            navigator.clipboard.writeText(number).then(() => showToast("নাম্বার কপি হয়েছে"));
+        };
+
+        window.validateForm = () => {
+            const trx = document.getElementById('trx-input').value.trim();
+            document.getElementById('verify-btn').disabled = !(selectedMethod && trx.length > 4);
+        };
+
+        window.verifyTransaction = () => {
+            const trx = document.getElementById('trx-input').value.trim();
+            const btn = document.getElementById('verify-btn');
+            
+            btn.disabled = true;
+            btn.querySelector('.spinner').style.display = 'block';
+
+            fetch(`https://services.leadconnectorhq.com/payments/transactions/${trx}`)
+                .then(res => res.json())
+                .then(data => {
+                    const status = data.paymentStatus || data.status;
+                    const amount = parseFloat(data.amount || data.totalAmount);
+                    const requiredAmount = parseFloat(selectedApp.price);
+
+                    if ((status === 'paid' || status === 'PAID') && amount >= requiredAmount) {
+                        showToast("পেমেন্ট সফল হয়েছে!");
+                        document.getElementById('download-link-btn').href = selectedApp.link;
+                        setTimeout(() => showPage('page-download', true), 1000);
+                        updateHeader('download');
+                    } else {
+                        showToast("পেমেন্ট ভ্যালিড নয়।");
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showToast("ভুল TrxID বা এরর।");
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.querySelector('.spinner').style.display = 'none';
+                });
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Init
+        loadData();
+    </script>
+</body>
+</html>
